@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TSWGSS Campus Gate Challenge — P6 English Adventure</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka for friendly headers & Nunito for clear ESL readability -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti for celebrations -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: radial-gradient(circle at 15% 15%, #3b82f6 0%, #312e81 45%, #1e1b4b 95%);
+            background-attachment: fixed;
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+        h1, h2, h3, .brand-font {
+            font-family: 'Fredoka', sans-serif;
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.92); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes shakeWrong {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .float-anim {
+            animation: floatSlow 3.5s ease-in-out infinite;
+        }
+        .card-enter {
+            animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .shake-anim {
+            animation: shakeWrong 0.4s ease-in-out;
+        }
+        /* iPad-friendly large touch buttons */
+        .ipad-btn {
+            min-height: 56px;
+            transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+        }
+        .ipad-btn:active {
+            transform: scale(0.97);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between p-4 sm:p-6 select-none">
+
+    <!-- Top Progress & Status Bar -->
+    <header class="w-full max-w-4xl bg-indigo-950/85 backdrop-blur-xl border-2 border-cyan-400/40 rounded-3xl p-4 sm:px-6 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-3 mb-5">
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-300 via-orange-400 to-rose-500 flex items-center justify-center text-2xl shadow-lg ring-2 ring-yellow-200/70 shrink-0">
+                🏫
+            </div>
+            <div>
+                <h1 class="text-xl sm:text-2xl font-bold tracking-wide bg-gradient-to-r from-yellow-300 via-cyan-200 to-pink-300 bg-clip-text text-transparent">
+                    TSWGSS Campus Challenge
+                </h1>
+                <p class="text-xs sm:text-sm text-cyan-200 font-semibold">Tin Shui Wai Government Secondary School • P6 English Quest</p>
+            </div>
+        </div>
+
+        <!-- Stage Progress Pills & Audio Toggle -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <div id="stage-dots" class="flex items-center gap-1.5 bg-slate-900/70 px-3 py-2 rounded-2xl border border-indigo-400/30">
+                <!-- 5 stage indicators rendered by JS -->
+            </div>
+
+            <div class="px-3.5 py-2 rounded-2xl bg-amber-400/20 border border-amber-300/50 text-amber-200 font-extrabold text-sm flex items-center gap-1.5">
+                <span>⭐</span> <span id="star-count">0</span>
+            </div>
+
+            <button id="tts-toggle-btn" type="button" onclick="toggleAudio()" class="p-2.5 rounded-2xl bg-indigo-900 hover:bg-indigo-800 border border-cyan-400/40 text-cyan-200 text-lg shadow-md active:scale-95 cursor-pointer" title="Toggle Voice & Sound">
+                <span id="audio-icon">🔊</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Interactive Stage Container -->
+    <main id="app-stage" class="w-full max-w-4xl my-auto">
+        <!-- Dynamic screen content injected here -->
+    </main>
+
+    <!-- Bottom Helpful Footer -->
+    <footer class="w-full max-w-4xl mt-5 text-center text-xs sm:text-sm text-indigo-200/80 flex flex-wrap items-center justify-between gap-2 px-2">
+        <span>👋 Tip: Tap the <strong>🔈 Listen</strong> button anytime to hear English sentences read aloud!</span>
+        <button type="button" onclick="confirmRestart()" class="text-cyan-300 hover:text-white underline font-semibold cursor-pointer">
+            Restart Adventure
+        </button>
+    </footer>
+
+    <!-- Custom Modal for Hints / Confirmations -->
+    <div id="custom-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-cyan-400/50 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl card-enter">
+            <div id="modal-emoji" class="text-5xl mb-3">💡</div>
+            <h3 id="modal-title" class="text-2xl font-bold brand-font text-white mb-2">Helpful Hint</h3>
+            <p id="modal-message" class="text-slate-200 text-base mb-6 leading-relaxed">Hint details go here.</p>
+            <div id="modal-actions" class="flex items-center justify-center gap-3">
+                <button type="button" onclick="closeModal()" class="ipad-btn px-6 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-base shadow-lg cursor-pointer">
+                    Got It!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * TSWGSS Campus Gate Challenge — Primary 6 ESL Adventure
+         * 5 Progressive Stages tailored for iPad touchscreens:
+         * 1. Main Gate Greeting (Polite Introductions & Dialogue)
+         * 2. Campus Map Explorer (School Rooms & Facilities Vocabulary)
+         * 3. House & Club Match-Up (Planets: Mars, Jupiter, Venus, Mercury + Clubs)
+         * 4. Lab Safety & STEAM Grammar (Prepositions, Modals & Tenses)
+         * 5. School Hall Secret Passcode (Reading Comprehension & Word Order)
+         */
+
+        let playerName = "P6 Explorer";
+        let currentStageIndex = -1; // -1 = Welcome Screen, 0..4 = Stages, 5 = Victory Screen
+        let starsEarned = 0;
+        let audioEnabled = true;
+        let audioCtx = null;
+
+        // Stage-specific temporary state
+        let stageState = {};
+
+        const STAGES = [
+            {
+                id: 1,
+                title: "Stage 1: The Main Gate",
+                location: "TSWGSS Main Entrance",
+                icon: "🚪",
+                npcName: "Prefect Team Leader",
+                npcEmoji: "🛡️",
+                badgeReward: "Visitor Pass"
+            },
+            {
+                id: 2,
+                title: "Stage 2: Campus Rooms",
+                location: "Covered Playground & Directory",
+                icon: "🗺️",
+                npcName: "Student Union Helper",
+                npcEmoji: "🤝",
+                badgeReward: "Campus Map"
+            },
+            {
+                id: 3,
+                title: "Stage 3: Houses & Clubs",
+                location: "Student Activity Board",
+                icon: "🪐",
+                npcName: "Air Cadets & Girl Guides",
+                npcEmoji: "✈️",
+                badgeReward: "House Crest"
+            },
+            {
+                id: 4,
+                title: "Stage 4: Science & STEAM",
+                location: "STEAM Room & Science Labs",
+                icon: "🧪",
+                npcName: "Lab Technician",
+                npcEmoji: "⚙️",
+                badgeReward: "Lab Goggles"
+            },
+            {
+                id: 5,
+                title: "Stage 5: The School Hall",
+                location: "TSWGSS School Hall Doors",
+                icon: "🏛️",
+                npcName: "Principal's Welcome Bot",
+                npcEmoji: "🎓",
+                badgeReward: "Golden Key"
+            }
+        ];
+
+        // ==========================================
+        // SOUND & TEXT-TO-SPEECH (ESL SUPPORT)
+        // ==========================================
+        function toggleAudio() {
+            audioEnabled = !audioEnabled;
+            document.getElementById('audio-icon').textContent = audioEnabled ? '🔊' : '🔇';
+            if (!audioEnabled && 'speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+        }
+
+        function speakText(text) {
+            if (!audioEnabled) return;
+            try {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.lang = 'en-GB';
+                    utterance.rate = 0.92; // Slightly slower & clearer for P6 ESL students
+                    utterance.pitch = 1.05;
+                    window.speechSynthesis.speak(utterance);
+                }
+            } catch (e) {
+                // Fallback silently if speechSynthesis is unavailable
+            }
+        }
+
+        function playChime(type = 'success') {
+            if (!audioEnabled) return;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'success') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+                    osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1);
+                    osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2);
+                    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.45);
+                } else {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+                    osc.frequency.setValueAtTime(185, audioCtx.currentTime + 0.12);
+                    gain.gain.setValueAtTime(0.07, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.3);
+                }
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // MODAL & UI HELPERS
+        // ==========================================
+        function showModal(title, message, emoji = '💡', actionsHTML = null) {
+            document.getElementById('modal-emoji').textContent = emoji;
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            document.getElementById('modal-actions').innerHTML = actionsHTML || `
+                <button type="button" onclick="closeModal()" class="ipad-btn px-7 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-base shadow-lg cursor-pointer">
+                    Got It!
+                </button>
+            `;
+            const modal = document.getElementById('custom-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('custom-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmRestart() {
+            showModal(
+                "Restart Adventure?",
+                "Do you want to go back to the start of the TSWGSS Campus Challenge?",
+                "🔄",
+                `
+                <button type="button" onclick="closeModal()" class="ipad-btn px-5 py-3 rounded-2xl bg-slate-800 border border-slate-600 text-slate-200 font-bold cursor-pointer">Cancel</button>
+                <button type="button" onclick="closeModal(); renderWelcomeScreen();" class="ipad-btn px-6 py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-orange-500 text-white font-bold cursor-pointer">Yes, Restart</button>
+                `
+            );
+        }
+
+        function updateHeaderProgress() {
+            document.getElementById('star-count').textContent = starsEarned;
+            const dotsEl = document.getElementById('stage-dots');
+            dotsEl.innerHTML = STAGES.map((s, idx) => {
+                let style = 'bg-slate-700 text-slate-400 border-slate-600';
+                if (idx < currentStageIndex) {
+                    style = 'bg-emerald-500 text-slate-950 border-emerald-200 font-extrabold';
+                } else if (idx === currentStageIndex) {
+                    style = 'bg-amber-400 text-slate-950 border-yellow-100 font-extrabold scale-110 shadow-md shadow-amber-400/50';
+                }
+                return `<div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full border flex items-center justify-center text-xs sm:text-sm transition-all ${style}">${idx < currentStageIndex ? '✓' : s.id}</div>`;
+            }).join('');
+        }
+
+        function awardStars(amount) {
+            starsEarned += amount;
+            updateHeaderProgress();
+        }
+
+        // ==========================================
+        // SCREEN 0: WELCOME / STUDENT CHECK-IN
+        // ==========================================
+        function renderWelcomeScreen() {
+            currentStageIndex = -1;
+            starsEarned = 0;
+            updateHeaderProgress();
+
+            const stageEl = document.getElementById('app-stage');
+            stageEl.innerHTML = `
+                <div class="card-enter bg-gradient-to-br from-indigo-950/90 via-purple-950/90 to-slate-900/95 backdrop-blur-xl border-2 border-cyan-400/40 rounded-3xl p-6 sm:p-10 shadow-2xl text-center">
+                    <div class="float-anim text-6xl sm:text-7xl mb-4">🏫✨</div>
+                    <span class="inline-block px-4 py-1.5 rounded-full bg-cyan-400/20 border border-cyan-300/40 text-cyan-200 text-xs sm:text-sm font-extrabold uppercase tracking-wider mb-3">
+                        Primary 6 English Adventure
+                    </span>
+                    <h2 class="text-3xl sm:text-4xl font-bold text-white mb-3 leading-tight">
+                        Can You Unlock the Gates of <span class="text-yellow-300">TSWGSS</span>?
+                    </h2>
+                    <p class="text-base sm:text-lg text-indigo-100 max-w-2xl mx-auto mb-6 leading-relaxed">
+                        Welcome to <strong>Tin Shui Wai Government Secondary School</strong>! Complete <strong>5 fun English challenges</strong> around the campus to collect your badges and open the School Hall doors.
+                    </p>
+
+                    <div class="max-w-md mx-auto bg-slate-900/75 border border-indigo-400/30 rounded-2xl p-4 sm:p-5 mb-6 text-left">
+                        <label for="student-name-input" class="block text-sm font-bold text-cyan-200 mb-2">
+                            ✍️ Enter Your English Name (or Nickname):
+                        </label>
+                        <input id="student-name-input" type="text" maxlength="24" placeholder="e.g. Chloe / Jason"
+                            class="w-full px-4 py-3.5 rounded-xl bg-indigo-950/90 border-2 border-indigo-400/50 focus:border-amber-400 focus:outline-none text-white text-lg font-bold placeholder-indigo-400/60" />
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-center gap-3">
+                        <button type="button" onclick="speakText('Welcome to Tin Shui Wai Government Secondary School! Enter your name and tap Start Campus Quest to begin.')" class="ipad-btn px-5 py-3.5 rounded-2xl bg-indigo-800/90 hover:bg-indigo-700 border border-cyan-300/40 text-cyan-100 font-bold text-base flex items-center gap-2 cursor-pointer">
+                            <span>🔈</span> Listen
+                        </button>
+                        <button type="button" onclick="startQuest()" class="ipad-btn px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-500 to-cyan-500 hover:from-emerald-300 hover:to-cyan-400 text-slate-950 font-extrabold text-lg sm:text-xl shadow-xl shadow-emerald-500/30 flex items-center gap-2 cursor-pointer">
+                            <span>🚀</span> Start Campus Quest!
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function startQuest() {
+            const input = document.getElementById('student-name-input');
+            const val = input ? input.value.trim() : '';
+            playerName = val || "P6 Explorer";
+            playChime('success');
+            loadStage(0);
+        }
+
+        // ==========================================
+        // STAGE ROUTER
+        // ==========================================
+        function loadStage(index) {
+            currentStageIndex = index;
+            updateHeaderProgress();
+
+            if (index === 0) renderStage1GateDialogue();
+            else if (index === 1) renderStage2CampusRooms();
+            else if (index === 2) renderStage3HousesAndClubs();
+            else if (index === 3) renderStage4LabsGrammar();
+            else if (index === 4) renderStage5SchoolHallPasscode();
+            else renderVictoryScreen();
+        }
+
+        function renderStageHeaderCard(stage, promptText, hintText) {
+            return `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-indigo-400/30">
+                    <div class="flex items-center gap-3">
+                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-3xl shadow-md shrink-0">
+                            ${stage.icon}
+                        </div>
+                        <div>
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">${stage.location}</span>
+                            <h2 class="text-2xl sm:text-3xl font-bold text-white">${stage.title}</h2>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="speakText(\`${promptText.replace(/"/g, "'")}\`)" class="ipad-btn px-4 py-2.5 rounded-2xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-300/50 text-cyan-200 font-bold text-sm flex items-center gap-1.5 cursor-pointer">
+                            <span>🔈</span> Listen
+                        </button>
+                        <button type="button" onclick="showModal('Teacher Hint 💡', \`${hintText.replace(/"/g, "'")}\`, '💡')" class="ipad-btn px-4 py-2.5 rounded-2xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/50 text-amber-200 font-bold text-sm flex items-center gap-1.5 cursor-pointer">
+                            <span>💡</span> Hint
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==========================================
+        // STAGE 1: POLITE GREETING AT THE MAIN GATE
+        // ==========================================
+        const STAGE1_QUESTIONS = [
+            {
+                npcLine: "Good morning! Welcome to Tin Shui Wai Government Secondary School. May I help you?",
+                question: "Choose the most polite reply to enter the school gate:",
+                options: [
+                    { text: "Give me the key now!", correct: false, feedback: "Oops! That sounds too bossy. Try a polite greeting with 'please'!" },
+                    { text: "Good morning! I am a Primary 6 student. May I visit the campus, please?", correct: true, feedback: "Wonderful manners! 'May I..., please?' is very polite." },
+                    { text: "I don't know where I am.", correct: false, feedback: "Let's tell the Prefect who you are and why you are visiting!" }
+                ]
+            },
+            {
+                npcLine: "Nice to meet you! Where would you like to go first on our campus?",
+                question: "Complete the sentence: 'I would like to ______ the STEAM Room and the Library.'",
+                options: [
+                    { text: "visiting", correct: false, feedback: "Remember: after 'would like to', we use the base form of the verb!" },
+                    { text: "visited", correct: false, feedback: "Not past tense—use the base verb after 'to'!" },
+                    { text: "visit", correct: true, feedback: "Spot on! 'I would like to visit...' is grammatically correct!" }
+                ]
+            }
+        ];
+
+        function renderStage1GateDialogue() {
+            stageState = { qIdx: 0 };
+            renderStage1Question();
+        }
+
+        function renderStage1Question() {
+            const stage = STAGES[0];
+            const q = STAGE1_QUESTIONS[stageState.qIdx];
+            const stageEl = document.getElementById('app-stage');
+
+            stageEl.innerHTML = `
+                <div class="card-enter bg-indigo-950/90 backdrop-blur-xl border-2 border-cyan-400/40 rounded-3xl p-5 sm:p-8 shadow-2xl">
+                    ${renderStageHeaderCard(stage, q.npcLine + " " + q.question, "Look for polite words like 'Good morning', 'please', and the base verb after 'would like to'.")}
+
+                    <!-- Prefect Speech Bubble -->
+                    <div class="bg-slate-900/80 border-2 border-indigo-400/40 rounded-2xl p-4 sm:p-5 mb-5 flex items-start gap-4">
+                        <div class="w-14 h-14 rounded-2xl bg-indigo-800 border border-indigo-400 flex items-center justify-center text-3xl shrink-0">
+                            ${stage.npcEmoji}
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex items-center justify-between gap-2 mb-1">
+                                <span class="text-xs font-extrabold uppercase text-cyan-300">${stage.npcName}</span>
+                                <span class="text-xs font-bold text-indigo-300">Question ${stageState.qIdx + 1} of ${STAGE1_QUESTIONS.length}</span>
+                            </div>
+                            <p class="text-base sm:text-xl font-bold text-white leading-snug">"${q.npcLine}"</p>
+                        </div>
+                    </div>
+
+                    <p class="text-base sm:text-lg font-extrabold text-yellow-300 mb-3">${q.question}</p>
+
+                    <div class="flex flex-col gap-3" id="s1-options">
+                        ${q.options.map((opt, idx) => `
+                            <button type="button" onclick="handleStage1Answer(${idx}, this)" class="ipad-btn w-full text-left p-4 sm:p-5 rounded-2xl bg-indigo-900/85 hover:bg-indigo-800 border-2 border-indigo-400/40 hover:border-cyan-300 text-white font-bold text-base sm:text-lg flex items-center justify-between gap-3 cursor-pointer">
+                                <span><span class="inline-block w-8 h-8 rounded-xl bg-cyan-500/25 text-cyan-200 text-center leading-8 mr-3 font-extrabold">${['A', 'B', 'C'][idx]}</span>${opt.text}</span>
+                                <span class="text-xl opacity-60">👉</span>
+                            </button>
+                        `).join('')}
+                    </div>
+
+                    <div id="s1-feedback" class="mt-4 hidden rounded-2xl p-4 font-bold text-base"></div>
+                </div>
+            `;
+        }
+
+        function handleStage1Answer(optIdx, btnEl) {
+            const q = STAGE1_QUESTIONS[stageState.qIdx];
+            const chosen = q.options[optIdx];
+            const fbEl = document.getElementById('s1-feedback');
+
+            if (chosen.correct) {
+                playChime('success');
+                awardStars(10);
+                btnEl.classList.remove('bg-indigo-900/85', 'border-indigo-400/40');
+                btnEl.classList.add('bg-emerald-600', 'border-emerald-200');
+                fbEl.className = "mt-4 rounded-2xl p-4 font-bold text-base bg-emerald-500/25 border-2 border-emerald-400 text-emerald-100 flex items-center justify-between gap-3";
+                fbEl.innerHTML = `
+                    <span>🎉 ${chosen.feedback} (+10 ⭐)</span>
+                    <button type="button" onclick="nextStage1Step()" class="ipad-btn px-5 py-2.5 rounded-xl bg-emerald-400 text-slate-950 font-extrabold shrink-0 cursor-pointer">
+                        Continue ➜
+                    </button>
+                `;
+                // Disable other buttons
+                document.querySelectorAll('#s1-options button').forEach(b => b.disabled = true);
+            } else {
+                playChime('wrong');
+                btnEl.classList.add('shake-anim', 'border-rose-400', 'bg-rose-950/80');
+                setTimeout(() => btnEl.classList.remove('shake-anim'), 450);
+                fbEl.className = "mt-4 rounded-2xl p-4 font-bold text-base bg-rose-500/25 border-2 border-rose-400 text-rose-100";
+                fbEl.textContent = `🤔 ${chosen.feedback}`;
+            }
+        }
+
+        function nextStage1Step() {
+            if (stageState.qIdx + 1 < STAGE1_QUESTIONS.length) {
+                stageState.qIdx++;
+                renderStage1Question();
+            } else {
+                showStageComplete(0, "You received the TSWGSS Visitor Pass! Let's explore the campus rooms.");
+            }
+        }
+
+        // ==========================================
+        // STAGE 2: CAMPUS ROOMS & FACILITIES MATCH
+        // ==========================================
+        const ROOM_CLUES = [
+            {
+                clue: "Students come here during recess to buy healthy snacks and drinks.",
+                answer: "Tuck Shop",
+                icon: "🥪"
+            },
+            {
+                clue: "A quiet place filled with thousands of storybooks and computers for reading.",
+                answer: "Library",
+                icon: "📚"
+            },
+            {
+                clue: "Students practice rhythmic movements, choreography, and performances here.",
+                answer: "Dance Studio",
+                icon: "💃"
+            },
+            {
+                clue: "An outdoor sports area with hoops where teams play ball games.",
+                answer: "Basketball Court",
+                icon: "🏀"
+            }
+        ];
+
+        const ROOM_CHOICES = [
+            { name: "Tuck Shop", icon: "🥪" },
+            { name: "Dance Studio", icon: "💃" },
+            { name: "Basketball Court", icon: "🏀" },
+            { name: "Library", icon: "📚" }
+        ];
+
+        function renderStage2CampusRooms() {
+            stageState = { clueIdx: 0, solved: [] };
+            renderStage2View();
+        }
+
+        function renderStage2View() {
+            const stage = STAGES[1];
+            const currentClue = ROOM_CLUES[stageState.clueIdx];
+            const stageEl = document.getElementById('app-stage');
+
+            stageEl.innerHTML = `
+                <div class="card-enter bg-indigo-950/90 backdrop-blur-xl border-2 border-cyan-400/40 rounded-3xl p-5 sm:p-8 shadow-2xl">
+                    ${renderStageHeaderCard(stage, currentClue.clue, "Read the clue carefully and tap the matching school room card below!")}
+
+                    <div class="bg-gradient-to-r from-violet-900/90 to-indigo-900/90 border-2 border-pink-400/50 rounded-2xl p-5 mb-5 text-center">
+                        <span class="inline-block px-3 py-1 rounded-full bg-pink-500/30 text-pink-200 text-xs font-extrabold uppercase mb-2">
+                            Room Clue ${stageState.clueIdx + 1} of ${ROOM_CLUES.length}
+                        </span>
+                        <p class="text-lg sm:text-2xl font-extrabold text-white leading-snug">
+                            "${currentClue.clue}"
+                        </p>
+                    </div>
+
+                    <p class="text-sm sm:text-base font-bold text-cyan-200 mb-3 text-center">👇 Tap the correct TSWGSS campus facility:</p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        ${ROOM_CHOICES.map(room => {
+                            const isDone = stageState.solved.includes(room.name);
+                            return `
+                                <button type="button" ${isDone ? 'disabled' : ''} onclick="handleStage2Pick('${room.name}', this)"
+                                    class="ipad-btn p-5 rounded-2xl border-2 flex items-center gap-4 text-left font-extrabold text-lg sm:text-xl cursor-pointer ${
+                                        isDone
+                                            ? 'bg-emerald-600/40 border-emerald-400 text-emerald-200 opacity-75'
+                                            : 'bg-indigo-900/90 hover:bg-indigo-800 border-indigo-400/50 hover:border-amber-300 text-white shadow-lg'
+                                    }">
+                                    <span class="text-3xl sm:text-4xl">${room.icon}</span>
+                                    <span class="flex-1">${room.name}</span>
+                                    ${isDone ? '<span class="text-2xl">✅</span>' : ''}
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+
+                    <div id="s2-feedback" class="mt-4 hidden rounded-2xl p-4 font-bold text-base text-center"></div>
+                </div>
+            `;
+        }
+
+        function handleStage2Pick(roomName, btnEl) {
+            const currentClue = ROOM_CLUES[stageState.clueIdx];
+            const fbEl = document.getElementById('s2-feedback');
+
+            if (roomName === currentClue.answer) {
+                playChime('success');
+                awardStars(10);
+                stageState.solved.push(roomName);
+
+                if (stageState.clueIdx + 1 < ROOM_CLUES.length) {
+                    stageState.clueIdx++;
+                    renderStage2View();
+                    const nextFb = document.getElementById('s2-feedback');
+                    nextFb.className = "mt-4 rounded-2xl p-3.5 font-bold text-base text-center bg-emerald-500/25 border border-emerald-400 text-emerald-100";
+                    nextFb.textContent = `🌟 Great job! "${roomName}" is correct! (+10 ⭐) Try the next clue!`;
+                } else {
+                    showStageComplete(1, "You mastered the TSWGSS Campus Map! Next, meet our Student Houses & Clubs.");
+                }
+            } else {
+                playChime('wrong');
+                btnEl.classList.add('shake-anim', 'border-rose-400', 'bg-rose-950/80');
+                setTimeout(() => btnEl.classList.remove('shake-anim', 'border-rose-400', 'bg-rose-950/80'), 500);
+                fbEl.className = "mt-4 rounded-2xl p-3.5 font-bold text-base text-center bg-rose-500/25 border border-rose-400 text-rose-100";
+                fbEl.textContent = `Not quite! "${roomName}" doesn't match that clue. Read the clue again!`;
+            }
+        }
+
+        // ==========================================
+        // STAGE 3: HOUSES (PLANETS) & STUDENT CLUBS
+        // ==========================================
+        const STAGE3_ITEMS = [
+            { name: "Mars", icon: "🔴", category: "House" },
+            { name: "Air Cadets", icon: "✈️", category: "Club" },
+            { name: "Jupiter", icon: "🟠", category: "House" },
+            { name: "Girl Guides", icon: "⚜️", category: "Club" },
+            { name: "Venus", icon: "🟡", category: "House" },
+            { name: "St John", icon: "➕", category: "Club" },
+            { name: "Mercury", icon: "☿️", category: "House" },
+            { name: "Flag Raising Team", icon: "🚩", category: "Club" }
+        ];
+
+        function renderStage3HousesAndClubs() {
+            stageState = { currentIdx: 0 };
+            renderStage3View();
+        }
+
+        function renderStage3View() {
+            const stage = STAGES[2];
+            const item = STAGE3_ITEMS[stageState.currentIdx];
+            const stageEl = document.getElementById('app-stage');
+
+            stageEl.innerHTML = `
+                <div class="card-enter bg-indigo-950/90 backdrop-blur-xl border-2 border-cyan-400/40 rounded-3xl p-5 sm:p-8 shadow-2xl text-center">
+                    ${renderStageHeaderCard(stage, `Is ${item.name} a Planet House or a Student Service Team?`, "Planets (Mercury, Venus, Mars, Jupiter) are TSWGSS Houses! Uniformed groups and service teams are Student Clubs.")}
+
+                    <p class="text-base sm:text-lg text-indigo-100 mb-4">
+                        At TSWGSS, students belong to <strong>Planet Houses</strong> and <strong>Service Clubs</strong>. Sort this badge into the right group!
+                    </p>
+
+                    <div class="max-w-sm mx-auto bg-gradient-to-br from-fuchsia-900/90 to-indigo-900/90 border-2 border-amber-300/70 rounded-3xl p-6 mb-6 shadow-xl">
+                        <span class="text-xs font-extrabold uppercase tracking-widest text-amber-300">Item ${stageState.currentIdx + 1} of ${STAGE3_ITEMS.length}</span>
+                        <div class="text-6xl my-3">${item.icon}</div>
+                        <div class="text-2xl sm:text-3xl font-extrabold text-white brand-font">${item.name}</div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl mx-auto">
+                        <button type="button" onclick="handleStage3Sort('House', this)" class="ipad-btn p-5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 border-2 border-yellow-200/70 text-white font-extrabold text-xl shadow-lg flex items-center justify-center gap-3 cursor-pointer">
+                            <span class="text-3xl">🪐</span> Planet House
+                        </button>
+                        <button type="button" onclick="handleStage3Sort('Club', this)" class="ipad-btn p-5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 border-2 border-cyan-200/70 text-white font-extrabold text-xl shadow-lg flex items-center justify-center gap-3 cursor-pointer">
+                            <span class="text-3xl">🎖️</span> Student Club / Team
+                        </button>
+                    </div>
+
+                    <div id="s3-feedback" class="mt-4 hidden rounded-2xl p-3.5 font-bold text-base"></div>
+                </div>
+            `;
+        }
+
+        function handleStage3Sort(chosenCat, btnEl) {
+            const item = STAGE3_ITEMS[stageState.currentIdx];
+            const fbEl = document.getElementById('s3-feedback');
+
+            if (chosenCat === item.category) {
+                playChime('success');
+                awardStars(5);
+                if (stageState.currentIdx + 1 < STAGE3_ITEMS.length) {
+                    stageState.currentIdx++;
+                    renderStage3View();
+                } else {
+                    showStageComplete(2, "Awesome sorting! You know all the TSWGSS Houses and Uniformed Teams!");
+                }
+            } else {
+                playChime('wrong');
+                btnEl.classList.add('shake-anim');
+                setTimeout(() => btnEl.classList.remove('shake-anim'), 400);
+                fbEl.className = "mt-4 rounded-2xl p-3.5 font-bold text-base bg-rose-500/25 border border-rose-400 text-rose-100";
+                fbEl.textContent = item.category === 'House'
+                    ? `Hint: ${item.name} is a planet in our solar system, so it's a Planet House!`
+                    : `Hint: ${item.name} is a uniformed student team/club!`;
+            }
+        }
+
+        // ==========================================
+        // STAGE 4: SCIENCE LABS & STEAM GRAMMAR
+        // ==========================================
+        const STAGE4_QUESTIONS = [
+            {
+                lab: "Chemistry Lab 🧪",
+                sentence: "In the Chemistry Lab, students ______ wear safety goggles during experiments.",
+                options: ["must", "never", "under"],
+                answer: "must",
+                explanation: "'Must' shows an important safety rule!"
+            },
+            {
+                lab: "STEAM Room ⚙️",
+                sentence: "Look! The Primary 6 visitors ______ building a smart robot in the STEAM Room right now.",
+                options: ["is", "are", "was"],
+                answer: "are",
+                explanation: "'Visitors' is plural, and 'right now' uses Present Continuous ('are building')!"
+            },
+            {
+                lab: "Herb Garden 🌿",
+                sentence: "Our green Herb Garden is right ______ the Biology Lab and the Covered Playground.",
+                options: ["between", "into", "above"],
+                answer: "between",
+                explanation: "We use 'between' when something is in the middle of two places!"
+            }
+        ];
+
+        function renderStage4LabsGrammar() {
+            stageState = { qIdx: 0 };
+            renderStage4View();
+        }
+
+        function renderStage4View() {
+            const stage = STAGES[3];
+            const q = STAGE4_QUESTIONS[stageState.qIdx];
+            const stageEl = document.getElementById('app-stage');
+
+            stageEl.innerHTML = `
+                <div class="card-enter bg-indigo-950/90 backdrop-blur-xl border-2 border-cyan-400/40 rounded-3xl p-5 sm:p-8 shadow-2xl">
+                    ${renderStageHeaderCard(stage, q.sentence.replace('______', 'blank'), "Read the whole sentence and check whether the subject is singular or plural, or if it is a safety rule.")}
+
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="px-3.5 py-1 rounded-full bg-emerald-500/25 border border-emerald-300/40 text-emerald-200 text-xs sm:text-sm font-extrabold">
+                            📍 ${q.lab}
+                        </span>
+                        <span class="text-xs sm:text-sm font-bold text-indigo-200">
+                            Challenge ${stageState.qIdx + 1} of ${STAGE4_QUESTIONS.length}
+                        </span>
+                    </div>
+
+                    <div class="bg-slate-900/85 border-2 border-indigo-400/40 rounded-2xl p-6 mb-5 text-center">
+                        <p class="text-xl sm:text-2xl font-extrabold text-white leading-relaxed">
+                            "${q.sentence}"
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                        ${q.options.map(opt => `
+                            <button type="button" onclick="handleStage4Answer('${opt}', this)" class="ipad-btn py-4 px-5 rounded-2xl bg-indigo-900/90 hover:bg-indigo-800 border-2 border-indigo-400/50 hover:border-cyan-300 text-white font-extrabold text-xl shadow-md cursor-pointer">
+                                ${opt}
+                            </button>
+                        `).join('')}
+                    </div>
+
+                    <div id="s4-feedback" class="mt-4 hidden rounded-2xl p-4 font-bold text-base"></div>
+                </div>
+            `;
+        }
+
+        function handleStage4Answer(chosen, btnEl) {
+            const q = STAGE4_QUESTIONS[stageState.qIdx];
+            const fbEl = document.getElementById('s4-feedback');
+
+            if (chosen === q.answer) {
+                playChime('success');
+                awardStars(10);
+                btnEl.classList.remove('bg-indigo-900/90', 'border-indigo-400/50');
+                btnEl.classList.add('bg-emerald-600', 'border-emerald-200');
+                fbEl.className = "mt-4 rounded-2xl p-4 font-bold text-base bg-emerald-500/25 border-2 border-emerald-400 text-emerald-100 flex items-center justify-between gap-3";
+                fbEl.innerHTML = `
+                    <span>✅ Correct! ${q.explanation} (+10 ⭐)</span>
+                    <button type="button" onclick="nextStage4Step()" class="ipad-btn px-5 py-2.5 rounded-xl bg-emerald-400 text-slate-950 font-extrabold shrink-0 cursor-pointer">
+                        Next ➜
+                    </button>
+                `;
+            } else {
+                playChime('wrong');
+                btnEl.classList.add('shake-anim', 'border-rose-400', 'bg-rose-950/80');
+                setTimeout(() => btnEl.classList.remove('shake-anim', 'border-rose-400', 'bg-rose-950/80'), 450);
+                fbEl.className = "mt-4 rounded-2xl p-4 font-bold text-base bg-rose-500/25 border-2 border-rose-400 text-rose-100";
+                fbEl.textContent = `❌ "${chosen}" doesn't quite fit here. Try another word!`;
+            }
+        }
+
+        function nextStage4Step() {
+            if (stageState.qIdx + 1 < STAGE4_QUESTIONS.length) {
+                stageState.qIdx++;
+                renderStage4View();
+            } else {
+                showStageComplete(3, "Brilliant English grammar! One final door stands between you and the School Hall!");
+            }
+        }
+
+        // ==========================================
+        // STAGE 5: SCHOOL HALL SECRET SENTENCE BUILDER
+        // ==========================================
+        const TARGET_WORDS = ["We", "are", "excited", "to", "learn", "at", "TSWGSS!"];
+        const SHUFFLED_WORDS = ["at", "excited", "TSWGSS!", "We", "learn", "are", "to"];
+
+        function renderStage5SchoolHallPasscode() {
+            stageState = {
+                selectedIndices: []
+            };
+            renderStage5View();
+        }
+
+        function renderStage5View() {
+            const stage = STAGES[4];
+            const stageEl = document.getElementById('app-stage');
+            const builtWords = stageState.selectedIndices.map(i => SHUFFLED_WORDS[i]);
+
+            stageEl.innerHTML = `
+                <div class="card-enter bg-indigo-950/90 backdrop-blur-xl border-2 border-amber-300/60 rounded-3xl p-5 sm:p-8 shadow-2xl">
+                    ${renderStageHeaderCard(stage, "Tap the English word tiles in the correct order to unlock the School Hall doors!", "Start with the capital letter 'We', followed by the verb 'are', and end with 'TSWGSS!'.")}
+
+                    <p class="text-base sm:text-lg text-indigo-100 mb-4 text-center">
+                        Unlock the <strong>TSWGSS School Hall</strong> by tapping the words in the right order to form our welcome motto:
+                    </p>
+
+                    <!-- Built Sentence Tray -->
+                    <div class="min-h-[84px] bg-slate-950/80 border-2 border-dashed border-amber-300/60 rounded-2xl p-4 mb-5 flex flex-wrap items-center justify-center gap-2.5">
+                        ${builtWords.length === 0
+                            ? '<span class="text-indigo-300/70 font-bold text-base">Tap the word tiles below to build the sentence...</span>'
+                            : builtWords.map((w, pos) => `
+                                <button type="button" onclick="removeStage5Word(${pos})" class="ipad-btn px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-lg sm:text-xl shadow-md cursor-pointer">
+                                    ${w}
+                                </button>
+                            `).join('')
+                        }
+                    </div>
+
+                    <!-- Word Bank -->
+                    <div class="flex flex-wrap items-center justify-center gap-3 mb-6">
+                        ${SHUFFLED_WORDS.map((word, idx) => {
+                            const used = stageState.selectedIndices.includes(idx);
+                            return `
+                                <button type="button" ${used ? 'disabled' : ''} onclick="pickStage5Word(${idx})"
+                                    class="ipad-btn px-5 py-3.5 rounded-2xl font-extrabold text-lg sm:text-xl border-2 cursor-pointer ${
+                                        used
+                                            ? 'bg-slate-800/40 border-slate-700 text-slate-600 opacity-40'
+                                            : 'bg-indigo-900 hover:bg-indigo-800 border-cyan-300/60 text-white shadow-lg'
+                                    }">
+                                    ${word}
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-center gap-3">
+                        <button type="button" onclick="renderStage5SchoolHallPasscode()" class="ipad-btn px-5 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold cursor-pointer">
+                            🔄 Clear Words
+                        </button>
+                        <button type="button" onclick="checkStage5Sentence()" class="ipad-btn px-8 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 font-extrabold text-lg shadow-xl cursor-pointer">
+                            🔓 Unlock School Hall!
+                        </button>
+                    </div>
+
+                    <div id="s5-feedback" class="mt-4 hidden rounded-2xl p-4 font-bold text-base text-center"></div>
+                </div>
+            `;
+        }
+
+        function pickStage5Word(idx) {
+            if (!stageState.selectedIndices.includes(idx)) {
+                stageState.selectedIndices.push(idx);
+                renderStage5View();
+            }
+        }
+
+        function removeStage5Word(pos) {
+            stageState.selectedIndices.splice(pos, 1);
+            renderStage5View();
+        }
+
+        function checkStage5Sentence() {
+            const built = stageState.selectedIndices.map(i => SHUFFLED_WORDS[i]);
+            const fbEl = document.getElementById('s5-feedback');
+
+            if (built.length < TARGET_WORDS.length) {
+                playChime('wrong');
+                fbEl.className = "mt-4 rounded-2xl p-3.5 font-bold text-base text-center bg-amber-500/25 border border-amber-400 text-amber-100";
+                fbEl.textContent = "⚠️ Please use all 7 word tiles before unlocking the door!";
+                return;
+            }
+
+            if (built.join(' ') === TARGET_WORDS.join(' ')) {
+                playChime('success');
+                awardStars(20);
+                speakText("We are excited to learn at TSWGSS! Congratulations!");
+                loadStage(5); // Go to Victory Screen!
+            } else {
+                playChime('wrong');
+                fbEl.className = "mt-4 rounded-2xl p-3.5 font-bold text-base text-center bg-rose-500/25 border border-rose-400 text-rose-100";
+                fbEl.textContent = "🤔 Almost! Tap a word in the top box to remove it and check the word order.";
+            }
+        }
+
+        // ==========================================
+        // STAGE CLEAR INTERSTITIAL & VICTORY SCREEN
+        // ==========================================
+        function showStageComplete(stageIdx, message) {
+            const stage = STAGES[stageIdx];
+            if (typeof confetti === 'function') {
+                confetti({ particleCount: 70, spread: 60, origin: { y: 0.65 } });
+            }
+            const stageEl = document.getElementById('app-stage');
+            stageEl.innerHTML = `
+                <div class="card-enter bg-gradient-to-br from-emerald-950/90 via-indigo-950/90 to-purple-950/90 backdrop-blur-xl border-2 border-emerald-300/60 rounded-3xl p-6 sm:p-10 shadow-2xl text-center">
+                    <div class="text-6xl mb-3">🏅</div>
+                    <span class="inline-block px-4 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/50 text-emerald-200 text-xs font-extrabold uppercase tracking-wider mb-2">
+                        ${stage.title} Cleared!
+                    </span>
+                    <h2 class="text-3xl sm:text-4xl font-bold text-white mb-3">
+                        Badge Unlocked: <span class="text-yellow-300">${stage.badgeReward}</span>
+                    </h2>
+                    <p class="text-base sm:text-lg text-indigo-100 max-w-xl mx-auto mb-6">
+                        ${message}
+                    </p>
+                    <button type="button" onclick="loadStage(${stageIdx + 1})" class="ipad-btn px-8 py-4 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 hover:from-amber-300 hover:to-rose-400 text-white font-extrabold text-lg sm:text-xl shadow-xl cursor-pointer">
+                        Next Campus Area ➜
+                    </button>
+                </div>
+            `;
+        }
+
+        function renderVictoryScreen() {
+            currentStageIndex = STAGES.length;
+            updateHeaderProgress();
+            if (typeof confetti === 'function') {
+                confetti({ particleCount: 150, spread: 90, origin: { y: 0.55 } });
+            }
+
+            const stageEl = document.getElementById('app-stage');
+            stageEl.innerHTML = `
+                <div class="card-enter bg-gradient-to-br from-indigo-950/95 via-purple-950/95 to-amber-950/90 backdrop-blur-xl border-2 border-yellow-300/70 rounded-3xl p-6 sm:p-10 shadow-2xl text-center">
+                    <div class="float-anim text-6xl sm:text-7xl mb-3">🎉🏫🎓</div>
+                    <span class="inline-block px-4 py-1.5 rounded-full bg-yellow-400/25 border border-yellow-300 text-yellow-200 text-xs sm:text-sm font-extrabold uppercase tracking-wider mb-3">
+                        All 5 Gates Unlocked!
+                    </span>
+                    <h2 class="text-3xl sm:text-5xl font-bold text-white mb-3">
+                        Welcome Inside <span class="text-yellow-300">TSWGSS</span>, ${playerName}!
+                    </h2>
+                    <p class="text-base sm:text-lg text-indigo-100 max-w-2xl mx-auto mb-6 leading-relaxed">
+                        Congratulations! You completed every English challenge and unlocked the doors of <strong>Tin Shui Wai Government Secondary School</strong> with <strong>${starsEarned} Stars ⭐</strong>!
+                    </p>
+
+                    <!-- Collected Badges Showcase -->
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 max-w-3xl mx-auto mb-7">
+                        ${STAGES.map(s => `
+                            <div class="bg-slate-900/80 border border-amber-300/40 rounded-2xl p-3 flex flex-col items-center">
+                                <span class="text-3xl mb-1">${s.icon}</span>
+                                <span class="text-xs font-extrabold text-amber-200">${s.badgeReward}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-center gap-3">
+                        <button type="button" onclick="speakText('Congratulations ${playerName}! Welcome to Tin Shui Wai Government Secondary School!')" class="ipad-btn px-6 py-3.5 rounded-2xl bg-cyan-500/25 hover:bg-cyan-500/35 border border-cyan-300/60 text-cyan-100 font-bold text-base flex items-center gap-2 cursor-pointer">
+                            <span>🔈</span> Hear Welcome Message
+                        </button>
+                        <button type="button" onclick="renderWelcomeScreen()" class="ipad-btn px-7 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 font-extrabold text-lg shadow-xl cursor-pointer">
+                            🔄 Play Again
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Start on Welcome Screen
+        window.addEventListener('DOMContentLoaded', () => {
+            renderWelcomeScreen();
+        });
+    </script>
+</body>
+</html>
